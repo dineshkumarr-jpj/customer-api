@@ -16,7 +16,7 @@ signature = hmac.new(
     SECRET, payload, hashlib.sha256
 ).hexdigest()
 
-# Test 1: Valid signature
+
 response = requests.post(
     URL,
     data=payload,
@@ -24,7 +24,7 @@ response = requests.post(
 )
 print("Valid:", response.status_code, response.json())
 
-# Test 2: Tampered payload
+
 tampered_payload = b'{"customer_id": 102, "event": "created"}'
 
 response = requests.post(
@@ -34,6 +34,6 @@ response = requests.post(
 )
 print("Tampered:", response.status_code, response.json())
 
-# Test 3: Missing signature
+
 response = requests.post(URL, data=payload)
 print("Missing:", response.status_code, response.json())

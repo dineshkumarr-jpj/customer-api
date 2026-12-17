@@ -1,22 +1,20 @@
 
+import os
 import hmac
 import hashlib
-import os
-import logging
 
-from fastapi import APIRouter, Request, BackgroundTasks, HTTPException
 from dotenv import load_dotenv
+from fastapi import APIRouter, Request, HTTPException, BackgroundTasks
 
 load_dotenv()
 
 router = APIRouter()
-logger = logging.getLogger(__name__)
 
-WEBHOOK_SECRET = os.getenv("WEBHOOK_SECRET", "")
+WEBHOOK_SECRET = os.getenv("WEBHOOK_SECRET")
 
 
-def process_event(payload: bytes):
-    logger.info("Webhook event received: %s", payload.decode("utf-8"))
+def log_event(payload):
+    print("Webhook event received:", payload)
 
 
 @router.post("/webhooks/customer-events")
@@ -25,10 +23,14 @@ async def receive_webhook(
     background_tasks: BackgroundTasks
 ):
     body = await request.body()
+
     signature = request.headers.get("X-Signature")
 
     if not signature or not WEBHOOK_SECRET:
-        raise HTTPException(status_code=401, detail="Invalid signature")
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid signature"
+        )
 
     expected_signature = hmac.new(
         WEBHOOK_SECRET.encode(),
@@ -36,10 +38,14 @@ async def receive_webhook(
         hashlib.sha256
     ).hexdigest()
 
-    if not hmac.compare_digest(expected_signature, signature):
-        raise HTTPException(status_code=401, detail="Invalid signature")
+    if not hmac.compare_digest(signature, expected_signature):
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid signature"
+        )
 
-    background_tasks.add_task(process_event, body)
+    payload = await request.json()
+
+    background_tasks.add_task(log_event, payload)
 
     return {"status": "accepted"}
-
